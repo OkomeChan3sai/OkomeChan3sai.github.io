@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>アーキテクチャ図 | YouTube-radar</title>
+<title>アーキテクチャ図 | Genre Trend Radar</title>
 <style>
   body { font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, system-ui, sans-serif; color: #1f2430; margin: 24px; line-height: 1.7; }
   h1 { font-size: 20px; margin: 0 0 4px; }
@@ -22,14 +22,14 @@
 </style>
 </head>
 <body>
-<h1>YouTube-radar アーキテクチャ図<span class="en">System Architecture</span></h1>
+<h1>Genre Trend Radar アーキテクチャ図<span class="en">System Architecture</span></h1>
 <p class="note">
   週次で収集スクリプトが YouTube Data API v3（APIキー方式、OAuthなし）から公開データを取得し、
   スナップショットとして保存したうえで集計処理を行い、週次レポートを生成します。
   テキストデータ（タイトル・説明・コメント本文）は30日以内に更新または削除し、保持するのは集計値のみです。
 </p>
 
-<svg width="940" height="560" viewBox="0 0 940 560" role="img" aria-label="YouTube-radar architecture diagram">
+<svg width="940" height="560" viewBox="0 0 940 560" role="img" aria-label="Genre Trend Radar architecture diagram">
   <defs>
     <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
       <path d="M0,0 L8,3 L0,6 Z" fill="#1f2430"></path>
