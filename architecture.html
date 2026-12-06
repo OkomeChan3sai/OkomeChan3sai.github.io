@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>アーキテクチャ図 | YouTube-radar</title>
+<style>
+  body { font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, system-ui, sans-serif; color: #1f2430; margin: 24px; line-height: 1.7; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h1 .en { display: block; font-size: 13px; font-weight: 400; color: #5b6472; }
+  p.note { font-size: 13px; color: #5b6472; max-width: 900px; }
+  .box { fill: #f6f8fa; stroke: #0b5cad; stroke-width: 1.5; }
+  .box-sub { fill: #ffffff; stroke: #8fa6bd; stroke-width: 1; }
+  .box-warn { fill: #fdf3e7; stroke: #c26a00; stroke-width: 1.5; }
+  .box-keep { fill: #ecf7ec; stroke: #2e7d32; stroke-width: 1.5; }
+  text { font-size: 13px; fill: #1f2430; }
+  .t-title { font-size: 14px; font-weight: 700; }
+  .t-small { font-size: 11.5px; fill: #5b6472; }
+  .arrow { stroke: #1f2430; stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+  .arrow-warn { stroke: #c26a00; stroke-width: 1.6; fill: none; stroke-dasharray: 5 4; marker-end: url(#ahw); }
+  .arrow-keep { stroke: #2e7d32; stroke-width: 1.6; fill: none; marker-end: url(#ahk); }
+</style>
+</head>
+<body>
+<h1>YouTube-radar アーキテクチャ図<span class="en">System Architecture</span></h1>
+<p class="note">
+  週次で収集スクリプトが YouTube Data API v3（APIキー方式、OAuthなし）から公開データを取得し、
+  スナップショットとして保存したうえで集計処理を行い、週次レポートを生成します。
+  テキストデータ（タイトル・説明・コメント本文）は30日以内に更新または削除し、保持するのは集計値のみです。
+</p>
+
+<svg width="940" height="560" viewBox="0 0 940 560" role="img" aria-label="YouTube-radar architecture diagram">
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#1f2430"></path>
+    </marker>
+    <marker id="ahw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#c26a00"></path>
+    </marker>
+    <marker id="ahk" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#2e7d32"></path>
+    </marker>
+  </defs>
+
+  <!-- Operator -->
+  <rect class="box" x="20" y="30" width="180" height="80" rx="8"></rect>
+  <text class="t-title" x="110" y="62" text-anchor="middle">運営者</text>
+  <text class="t-small" x="110" y="84" text-anchor="middle">個人1名・週次実行と確認</text>
+
+  <!-- API -->
+  <rect class="box" x="20" y="200" width="180" height="90" rx="8"></rect>
+  <text class="t-title" x="110" y="232" text-anchor="middle">YouTube Data API v3</text>
+  <text class="t-small" x="110" y="254" text-anchor="middle">公開データのみ</text>
+  <text class="t-small" x="110" y="272" text-anchor="middle">（YouTube API Services）</text>
+
+  <!-- Collector -->
+  <rect class="box" x="300" y="30" width="240" height="110" rx="8"></rect>
+  <text class="t-title" x="420" y="60" text-anchor="middle">収集スクリプト（Collector）</text>
+  <text class="t-small" x="420" y="84" text-anchor="middle">APIキー（Data API v3 のみに制限）</text>
+  <text class="t-small" x="420" y="103" text-anchor="middle">OAuth・ユーザー認証なし</text>
+  <text class="t-small" x="420" y="122" text-anchor="middle">検索・動画/チャンネル統計・コメント取得</text>
+
+  <!-- Snapshot storage -->
+  <rect class="box" x="300" y="200" width="240" height="110" rx="8"></rect>
+  <text class="t-title" x="420" y="230" text-anchor="middle">スナップショット保存</text>
+  <text class="t-small" x="420" y="254" text-anchor="middle">JSON / Excel（週次スナップショット）</text>
+  <text class="t-small" x="420" y="273" text-anchor="middle">統計値：再生数・高評価数・コメント数・登録者数</text>
+  <text class="t-small" x="420" y="292" text-anchor="middle">テキスト：タイトル・説明・コメント本文</text>
+
+  <!-- Aggregation -->
+  <rect class="box" x="640" y="200" width="280" height="150" rx="8"></rect>
+  <text class="t-title" x="780" y="230" text-anchor="middle">集計処理（Aggregation）</text>
+  <text class="t-small" x="780" y="254" text-anchor="middle">週次再生増分／4週・12週移動平均</text>
+  <text class="t-small" x="780" y="273" text-anchor="middle">ジャンル指数／大手占有率／登録者比の中央値</text>
+  <text class="t-small" x="780" y="292" text-anchor="middle">小規模チャンネルのヒット件数</text>
+  <text class="t-small" x="780" y="311" text-anchor="middle">コメント係り受け集計（単語×動詞×極性）</text>
+  <text class="t-small" x="780" y="330" text-anchor="middle">※コメント本文は処理後に破棄し集計値のみ保持</text>
+
+  <!-- Reports -->
+  <rect class="box" x="640" y="420" width="280" height="90" rx="8"></rect>
+  <text class="t-title" x="780" y="452" text-anchor="middle">レポート（Reports）</text>
+  <text class="t-small" x="780" y="476" text-anchor="middle">週次サマリ（Markdown / Excel）</text>
+  <text class="t-small" x="780" y="495" text-anchor="middle">運営者のみが閲覧</text>
+
+  <!-- Retention: 30-day path -->
+  <rect class="box-warn" x="20" y="380" width="240" height="110" rx="8"></rect>
+  <text class="t-title" x="140" y="410" text-anchor="middle">30日ルール（テキストデータ）</text>
+  <text class="t-small" x="140" y="434" text-anchor="middle">タイトル・説明・コメント本文は</text>
+  <text class="t-small" x="140" y="453" text-anchor="middle">30日以内に更新（再取得）または削除</text>
+  <text class="t-small" x="140" y="472" text-anchor="middle">コメント本文は集計値のみ保持</text>
+
+  <!-- Retention: aggregate keep -->
+  <rect class="box-keep" x="300" y="380" width="240" height="110" rx="8"></rect>
+  <text class="t-title" x="420" y="410" text-anchor="middle">集計値の保持</text>
+  <text class="t-small" x="420" y="434" text-anchor="middle">統計データと派生指標は</text>
+  <text class="t-small" x="420" y="453" text-anchor="middle">承認後は最長36か月まで保存</text>
+  <text class="t-small" x="420" y="472" text-anchor="middle">（承認までは最長30日）</text>
+
+  <!-- Arrows -->
+  <path class="arrow" d="M200,70 L292,70"></path>
+  <text class="t-small" x="246" y="58" text-anchor="middle">実行</text>
+
+  <path class="arrow" d="M420,148 L420,192"></path>
+  <text class="t-small" x="452" y="176">保存</text>
+
+  <path class="arrow" d="M292,245 L200,245"></path>
+  <text class="t-small" x="246" y="233" text-anchor="middle">取得</text>
+
+  <path class="arrow" d="M540,255 L632,255"></path>
+  <text class="t-small" x="586" y="243" text-anchor="middle">集計</text>
+
+  <path class="arrow" d="M780,350 L780,412"></path>
+  <text class="t-small" x="812" y="386">出力</text>
+
+  <path class="arrow-warn" d="M330,310 L250,380"></path>
+  <text class="t-small" x="238" y="345">削除/更新</text>
+
+  <path class="arrow-keep" d="M640,320 C600,360 560,380 548,400"></path>
+  <text class="t-small" x="600" y="345">集計値のみ</text>
+</svg>
+
+<p class="note">
+  補足: ジャンル分類は運営者独自のタクソノミーであり、YouTubeの公式カテゴリを置き換えるものではありません。
+  表示・出力される指標は運営者独自の計算によるもので、YouTubeが公表するデータではありません。
+</p>
+</body>
+</html>

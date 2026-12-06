@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ユーザーフロー図 | YouTube-radar</title>
+<style>
+  body { font-family: "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, system-ui, sans-serif; color: #1f2430; margin: 24px; line-height: 1.7; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h1 .en { display: block; font-size: 13px; font-weight: 400; color: #5b6472; }
+  p.note { font-size: 13px; color: #5b6472; max-width: 860px; }
+  .step { fill: #f6f8fa; stroke: #0b5cad; stroke-width: 1.5; }
+  .step-opt { fill: #ffffff; stroke: #8fa6bd; stroke-width: 1.2; stroke-dasharray: 6 4; }
+  .step-warn { fill: #fdf3e7; stroke: #c26a00; stroke-width: 1.5; }
+  text { font-size: 13px; fill: #1f2430; }
+  .t-title { font-size: 14px; font-weight: 700; }
+  .t-small { font-size: 11.5px; fill: #5b6472; }
+  .num { fill: #0b5cad; font-weight: 700; font-size: 15px; }
+  .arrow { stroke: #1f2430; stroke-width: 1.6; fill: none; marker-end: url(#ah); }
+  .arrow-side { stroke: #c26a00; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; marker-end: url(#ahw); }
+</style>
+</head>
+<body>
+<h1>YouTube-radar ユーザーフロー図<span class="en">User Flow (Operator Flow)</span></h1>
+<p class="note">
+  本ツールに一般ユーザーはおらず、利用者は運営者1名のみです。以下は運営者の週次運用フローです。
+  ユーザーのログイン・OAuth承認フローは存在しません。
+</p>
+
+<svg width="900" height="760" viewBox="0 0 900 760" role="img" aria-label="YouTube-radar user flow diagram">
+  <defs>
+    <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#1f2430"></path>
+    </marker>
+    <marker id="ahw" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#c26a00"></path>
+    </marker>
+  </defs>
+
+  <!-- Step 1 -->
+  <rect class="step" x="230" y="20" width="440" height="78" rx="8"></rect>
+  <text class="num" x="252" y="52">1</text>
+  <text class="t-title" x="450" y="52" text-anchor="middle">週次実行の開始</text>
+  <text class="t-small" x="450" y="74" text-anchor="middle">運営者がスケジュールに基づき収集スクリプトを実行</text>
+
+  <!-- Step 2 -->
+  <rect class="step" x="230" y="138" width="440" height="92" rx="8"></rect>
+  <text class="num" x="252" y="170">2</text>
+  <text class="t-title" x="450" y="170" text-anchor="middle">API経由でデータ取得</text>
+  <text class="t-small" x="450" y="192" text-anchor="middle">YouTube Data API v3（APIキー）で公開データを取得</text>
+  <text class="t-small" x="450" y="211" text-anchor="middle">動画/チャンネル統計・タイトル・コメント</text>
+
+  <!-- Step 3 -->
+  <rect class="step" x="230" y="270" width="440" height="92" rx="8"></rect>
+  <text class="num" x="252" y="302">3</text>
+  <text class="t-title" x="450" y="302" text-anchor="middle">スナップショット保存</text>
+  <text class="t-small" x="450" y="324" text-anchor="middle">取得データをJSON / Excelに週次スナップショットとして保存</text>
+  <text class="t-small" x="450" y="343" text-anchor="middle">前回との差分計算の基礎データになる</text>
+
+  <!-- Step 4 (retention side branch target) -->
+  <rect class="step-warn" x="20" y="402" width="330" height="92" rx="8"></rect>
+  <text class="t-title" x="185" y="434" text-anchor="middle">テキストデータの処理と破棄</text>
+  <text class="t-small" x="185" y="456" text-anchor="middle">コメント本文は係り受け集計を行った時点で破棄</text>
+  <text class="t-small" x="185" y="475" text-anchor="middle">タイトル等も30日以内に更新または削除</text>
+
+  <!-- Step 5 -->
+  <rect class="step" x="450" y="402" width="430" height="92" rx="8"></rect>
+  <text class="num" x="472" y="434">4</text>
+  <text class="t-title" x="665" y="434" text-anchor="middle">集計値の算出</text>
+  <text class="t-small" x="665" y="456" text-anchor="middle">週次増分・4週/12週移動平均・ジャンル指数</text>
+  <text class="t-small" x="665" y="475" text-anchor="middle">大手占有率・登録者比・係り受け集計（集計値のみ保持）</text>
+
+  <!-- Step 6 -->
+  <rect class="step" x="450" y="534" width="430" height="78" rx="8"></rect>
+  <text class="num" x="472" y="566">5</text>
+  <text class="t-title" x="665" y="566" text-anchor="middle">レポート確認</text>
+  <text class="t-small" x="665" y="588" text-anchor="middle">週次サマリを運営者が確認し、ジャンルの位置づけを判断</text>
+
+  <!-- Step 7 optional -->
+  <rect class="step-opt" x="450" y="652" width="430" height="78" rx="8"></rect>
+  <text class="num" x="472" y="684">6</text>
+  <text class="t-title" x="665" y="684" text-anchor="middle">（将来・任意）記事等での参照</text>
+  <text class="t-small" x="665" y="706" text-anchor="middle">集計指標のみを運営者自身の記事・プロダクトで参照</text>
+
+  <!-- Arrows -->
+  <path class="arrow" d="M450,98 L450,130"></path>
+  <path class="arrow" d="M450,230 L450,262"></path>
+  <path class="arrow" d="M450,362 L450,394 L665,394 L665,402"></path>
+  <path class="arrow-side" d="M300,362 L220,394"></path>
+  <text class="t-small" x="212" y="384">テキスト分岐</text>
+  <path class="arrow" d="M665,494 L665,526"></path>
+  <path class="arrow" d="M665,612 L665,644"></path>
+</svg>
+
+<p class="note">
+  補足: ステップ6は将来の任意ステップです。参照するのはジャンル単位の集計指標のみで、
+  チャンネルを特定できる生データ（タイトル・チャンネル名・コメント本文）は公開しません。
+</p>
+</body>
+</html>
