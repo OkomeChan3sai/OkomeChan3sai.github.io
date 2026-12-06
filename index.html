@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube-radar | 公開データの集計によるジャンル動向分析ツール</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand">YouTube-radar<small>Genre Trend Analytics from Public YouTube Data</small></div>
+    <nav class="main-nav">
+      <a href="index.html">トップ</a>
+      <a href="privacy.html">プライバシーポリシー</a>
+      <a href="terms.html">利用規約</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <h1>YouTube-radar について<span class="en">About this tool</span></h1>
+
+    <div class="notice">
+      <strong>本ツールは個人が運営する調査用ツールです。</strong>
+      ここに示す指標はすべて運営者独自の計算によるものであり、YouTubeが公表するデータではありません。
+      本ツールは非営利の個人プロジェクトであり、第三者への提供は行っていません。
+    </div>
+
+    <h2>何をするツールか</h2>
+    <p>
+      YouTube-radar は、YouTube Data API v3 を通じて、YouTube上で公開されている動画・チャンネルの
+      公開データをサンプリング取得し、ジャンル単位で集計して市場の動向（流行り）を把握するための
+      個人用分析ツールです。取得はAPIキー（YouTube Data API v3 のみに制限）のみで行い、
+      OAuthによるユーザーのログインや承認は一切行いません。
+    </p>
+
+    <h2>算出する指標</h2>
+    <ul>
+      <li>週次の再生増分（前回観測からの再生数の変化）</li>
+      <li>ジャンルごとの週次再生増分の4週移動平均・12週移動平均</li>
+      <li>ジャンル指数（ジャンル単位の活動量の集計指標）</li>
+      <li>大手チャンネル（登録者数10万人以上／100万人以上）の占有率</li>
+      <li>再生数と登録者数の比（登録者比）の中央値</li>
+      <li>登録者数を上回る再生数を記録した小規模チャンネルの動画の件数</li>
+      <li>コメント由来の集計値（単語×動詞の組の頻度など、自然言語の係り受け分析による集計。個人の特定や属性の推定は行いません）</li>
+    </ul>
+    <p>
+      ジャンルの分類は運営者独自の分類（タクソノミー）であり、その旨を明示します。
+      YouTubeが公表する公式カテゴリを置き換えるものではありません。
+    </p>
+
+    <h2>データの取り扱い</h2>
+    <p>
+      データの取得・利用・保存期間については
+      <a href="privacy.html">プライバシーポリシー</a> に定めています。
+      要点として、統計データと派生指標は所定の期間内に限り保存し、
+      タイトル・説明・コメント本文などのテキストデータは30日以内に更新または削除します。
+      コメント本文は取得時点で集計処理のみを行い、集計値だけを保持します。
+    </p>
+
+    <h2>運営者について</h2>
+    <p>
+      本ツールは個人（運営者1名）が非営利で運営しています。
+      お問い合わせはメールにてお願いいたします。
+    </p>
+    <ul>
+      <li>連絡先: <a href="mailto:okome.works.qa@gmail.com">okome.works.qa@gmail.com</a></li>
+    </ul>
+
+    <h2>関連リンク</h2>
+    <ul>
+      <li><a href="privacy.html">プライバシーポリシー</a></li>
+      <li><a href="terms.html">利用規約</a></li>
+      <li><a href="https://www.youtube.com/t/terms" rel="noopener">YouTube 利用規約</a></li>
+    </ul>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    YouTube-radar は個人運営の調査用ツールです。本サイトの指標は運営者独自の計算による推定であり、
+    YouTube / Google の公式データではありません。<br>
+    <a href="privacy.html">プライバシーポリシー</a> ・ <a href="terms.html">利用規約</a> ・
+    <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube 利用規約</a>
+  </div>
+</footer>
+</body>
+</html>

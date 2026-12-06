@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>プライバシーポリシー | YouTube-radar</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <div class="brand">YouTube-radar<small>Genre Trend Analytics from Public YouTube Data</small></div>
+    <nav class="main-nav">
+      <a href="index.html">トップ</a>
+      <a href="privacy.html">プライバシーポリシー</a>
+      <a href="terms.html">利用規約</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <h1>プライバシーポリシー<span class="en">Privacy Policy</span></h1>
+    <p class="meta">最終更新日: 2026年12月7日</p>
+
+    <p>
+      YouTube-radar（以下「本ツール」）は、個人（運営者1名）が非営利で運営する分析ツールです。
+      本ポリシーは、本ツールがどのようなデータを取得し、どのように利用・保存するかを説明します。
+    </p>
+
+    <h2>1. YouTube API Services の利用について</h2>
+    <p>
+      本ツールは YouTube API Services を利用しています。
+      本ツールを利用することにより、利用者は
+      <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube 利用規約</a>
+      に拘束されることに同意するものとします。
+      Google のプライバシーポリシーは
+      <a href="http://www.google.com/policies/privacy" rel="noopener">http://www.google.com/policies/privacy</a>
+      をご参照ください。
+    </p>
+
+    <h2>2. 取得するデータ</h2>
+    <p>本ツールは YouTube Data API v3 を通じて、YouTube上で公開されている次のデータを取得します。</p>
+    <ul>
+      <li>動画・チャンネルの公開統計（再生数、高評価数、コメント数、チャンネル登録者数）</li>
+      <li>動画のタイトル・説明などの公開メタデータ</li>
+      <li>公開コメントの本文（集計処理のため）</li>
+    </ul>
+    <p>
+      取得はAPIキー（YouTube Data API v3 のみに制限）のみで行います。
+      OAuthによる利用者のログイン情報や承認データ（Authorized Data）を取得することはありません。
+    </p>
+
+    <h2>3. データの利用目的</h2>
+    <p>
+      取得したデータは、ジャンル単位の集計分析にのみ利用します。具体的には、
+      週次の再生増分、4週／12週移動平均、ジャンル指数、登録者比などの派生指標の算出と、
+      コメント本文に対する自然言語処理（単語と動詞の組の頻度などの係り受け分析）による
+      ジャンル・週単位の集計です。
+    </p>
+    <ul>
+      <li>視聴者・コメント投稿者個人のプロファイリングは行いません。</li>
+      <li>年齢・人種・宗教・政治的見解・性的指向・健康状態などの保護属性の推定は行いません。</li>
+      <li>データを販売したり、第三者へ提供・共有したりすることはありません。</li>
+    </ul>
+
+    <h2>4. データの保存期間</h2>
+    <table>
+      <tr>
+        <th>データの種類</th>
+        <th>保存期間</th>
+      </tr>
+      <tr>
+        <td>統計データ（再生数・高評価数・コメント数・登録者数）および派生指標</td>
+        <td>
+          YouTube の Developer Policies の改定条項（Analytics &amp; Reporting の用途として受け入れられた場合）に
+          基づき、最長で36か月まで保存します。受け入れが完了するまでの間は、最長30日までとします。
+        </td>
+      </tr>
+      <tr>
+        <td>上記以外のAPIデータ（タイトル、チャンネル名、説明文、コメント本文など）</td>
+        <td>30日以内に更新（再取得）または削除します。コメント本文は取得時点で集計処理を行い、集計値のみを保持します。</td>
+      </tr>
+    </table>
+
+    <h2>5. 保存データの削除請求</h2>
+    <p>
+      本ツールが保存するデータについて削除をご希望の場合は、下記の連絡先までご連絡ください。
+      本人確認のうえ、合理的な期間内に削除します。
+      なお、本ツール側のデータを削除しても、YouTube上に保存されているデータには影響しません。
+      YouTube上のデータの削除は、YouTubeのアプリケーション等から行ってください。
+    </p>
+
+    <h2>6. 将来の利用について</h2>
+    <p>
+      現在、本ツールの出力は運営者本人のみが閲覧しています。将来、運営者自身の記事や
+      デジタルプロダクトにおいて、ジャンル単位の集計指標のみ（チャンネルを特定できる生データは含みません）を
+      参照する場合があります。その場合も、本ポリシーの範囲を超えた個人データの取り扱いは行いません。
+    </p>
+
+    <h2>7. お問い合わせ</h2>
+    <ul>
+      <li>連絡先: <a href="mailto:okome.works.qa@gmail.com">okome.works.qa@gmail.com</a></li>
+    </ul>
+
+    <h2>8. 本ポリシーの変更</h2>
+    <p>
+      本ポリシーを変更した場合は、本ページ上で告知し、最終更新日を改めます。
+    </p>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <a href="index.html">トップ</a> ・ <a href="terms.html">利用規約</a> ・
+    <a href="https://www.youtube.com/t/terms" rel="noopener">YouTube 利用規約</a>
+  </div>
+</footer>
+</body>
+</html>
