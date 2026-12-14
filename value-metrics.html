@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>価値判断メトリクス分析</title>
+<style>
+  :root{--blue:#2f6fed;--red:#d9534f;--ink:#1a2030;--mut:#5d6678;--line:#e2e6f0;--bg:#eef1f8}
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;margin:0;background:radial-gradient(1200px 500px at 80% -10%,#dbe6ff 0%,transparent 60%),var(--bg);color:var(--ink);display:flex;flex-direction:column}
+  header{background:linear-gradient(120deg,#16295e,#2456c8 60%,#2f6fed);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;box-shadow:0 4px 18px rgba(22,41,94,.25)}
+  .titlebox h1{font-size:19px;margin:0;letter-spacing:.04em}
+  .titlebox p{margin:2px 0 0;font-size:11.5px;opacity:.85;letter-spacing:.08em}
+  .meta{display:flex;gap:8px;flex:1 1 320px;min-width:240px}
+  .meta input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:9px 12px;font-size:14px;outline:none}
+  .meta input::placeholder{color:rgba(255,255,255,.65)}
+  .meta input:focus{background:rgba(255,255,255,.22);border-color:#fff}
+  .meta input[type=date]{flex:0 0 150px;color-scheme:dark}
+  .result{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:8px 16px;flex:0 1 360px;min-width:240px}
+  .total{font-size:32px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .total small{font-size:12px;opacity:.8;font-weight:400}
+  .judge{font-size:13.5px;font-weight:700;line-height:1.45}
+  .warn{color:#ffd7d5}
+  .grid{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;padding:12px;align-items:start}
+  @media(max-width:1150px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:520px){.grid{grid-template-columns:1fr}}
+  @media(max-width:860px){#stickyBar{display:block !important}}
+  .cat{background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:0 2px 10px rgba(20,30,60,.06);display:flex;flex-direction:column;animation:rise .5s ease both}
+  .cat:nth-child(2){animation-delay:.05s}.cat:nth-child(3){animation-delay:.1s}.cat:nth-child(4){animation-delay:.15s}.cat:nth-child(5){animation-delay:.2s}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .cat h2{font-size:14.5px;margin:0;display:flex;justify-content:space-between;align-items:baseline;letter-spacing:.03em}
+  .cat .catscore{font-size:15px;color:var(--blue);font-weight:800;font-variant-numeric:tabular-nums}
+  .bar{height:6px;background:#e9edf6;border-radius:3px;overflow:hidden;margin:6px 0 4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#2456c8,var(--blue));border-radius:3px;transition:width .45s cubic-bezier(.2,.8,.2,1)}
+  .bar i.low{background:linear-gradient(90deg,#b02a28,var(--red))}
+  .item{border-top:1px solid #eef1f7;padding:8px 0}
+  .name{font-weight:700;font-size:13.5px}
+  .point{color:var(--mut);font-size:12.5px;margin:1px 0 6px;line-height:1.45}
+  .crit{font-size:12px;color:#5d6678;line-height:1.55;margin:0 0 7px}
+  .crit .hi,.crit .lo{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:4px;color:#fff;font-size:10px;font-weight:700;margin-right:5px;vertical-align:-2px}
+  .crit .hi{background:var(--blue)}
+  .crit .lo{background:var(--red)}
+  .score{display:flex;gap:4px}
+  .score button{position:relative;overflow:hidden;flex:1;padding:10px 0;min-height:42px;border:1px solid #ccd4e4;background:#fff;border-radius:7px;font-size:13px;cursor:pointer;transition:all .15s;color:var(--ink)}
+  .score button:hover{border-color:var(--blue);transform:translateY(-1px)}
+  .score button.sel{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:700;box-shadow:0 3px 8px rgba(47,111,237,.35)}
+  .score button.low.sel{background:var(--red);border-color:var(--red);box-shadow:0 3px 8px rgba(217,83,79,.35)}
+  .score button:active{transform:scale(.92)}
+  .score button.pop{animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes pop{0%{transform:scale(.9)}55%{transform:scale(1.12)}100%{transform:scale(1)}}
+  .score button .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.55);transform:scale(0);animation:rip .5s ease-out forwards;pointer-events:none}
+  @keyframes rip{to{transform:scale(2.6);opacity:0}}
+  footer{padding:2px 14px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .note{font-size:11.5px;color:#778;line-height:1.5;margin:0;flex:1;min-width:220px}
+  .progress{height:6px;background:#dde4f2;border-radius:3px;overflow:hidden;width:150px}
+  .progress i{display:block;height:100%;background:var(--blue);transition:width .4s}
+  button.act{padding:8px 15px;border:1px solid #a9b4c8;background:#fff;color:var(--ink);border-radius:9px;cursor:pointer;font-size:13px;transition:.15s}
+  button.act:hover{border-color:var(--blue);color:var(--blue)}
+  button.act.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+  button.act.primary:hover{background:#2456c8;color:#fff}
+  dialog{border:none;border-radius:16px;padding:0;width:min(620px,94vw);max-height:90vh;overflow:auto;box-shadow:0 18px 60px rgba(10,20,50,.3)}
+  dialog::backdrop{background:rgba(15,25,55,.45)}
+  .dlg{padding:20px}
+  .dlg h3{margin:0 0 12px;font-size:16px}
+  .hist{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+  .hist .t{flex:1;min-width:0}
+  .hist .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist .t span{font-size:12px;color:var(--mut)}
+  .hist .s{font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums}
+  .hist button{padding:6px 10px;border:1px solid #ccd4e4;background:#fff;border-radius:7px;cursor:pointer;font-size:12px}
+  .empty{color:var(--mut);font-size:13px;text-align:center;padding:18px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="titlebox"><h1>価値判断メトリクス分析</h1><p>VALUE JUDGMENT METRICS</p></div>
+  <div class="meta">
+    <input id="title" placeholder="コンサル・講座のタイトル（例：◯◯スクール説明会）">
+    <input id="date" type="date">
+  </div>
+  <div class="result" id="result"></div>
+</header>
+<div id="stickyBar" style="display:none;position:sticky;top:0;z-index:5;background:#16295e;color:#fff;padding:8px 14px;font-size:13.5px;font-weight:700"></div>
+<main class="grid" id="form"></main>
+<footer>
+  <div class="progress"><i id="prog" style="width:0%"></i></div>
+  <p class="note" id="note"></p>
+  <select id="preset" onchange="loadPreset(this.value);this.selectedIndex=0" style="padding:8px 10px;border:1px solid #a9b4c8;border-radius:9px;font-size:13px;background:#fff;color:#1a2030">
+    <option value="">入力例を開く</option>
+    <option>入力例A：高額コンサル面談（架空）</option>
+    <option>入力例B：note講座（架空）</option>
+    <option>入力例C：収益公開型YouTube発信（架空）</option>
+  </select>
+  <button class="act" onclick="openHistory()">保存した結果</button>
+  <button class="act" onclick="saveResult()">結果を保存</button>
+  <button class="act" onclick="exportText()">テキストで書き出し</button>
+  <button class="act primary" onclick="openAnalysis()">解析結果を見る</button>
+  <button class="act" onclick="exportCSV()">CSVで書き出し</button>
+  <button class="act" onclick="resetAll()">リセット</button>
+</footer>
+<dialog id="adlg"><div class="dlg">
+  <h3>解析結果</h3>
+  <div id="analysis" style="font-size:15px;line-height:1.85;color:#1a2030"></div>
+  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+    <button class="act" onclick="copyAnalysis()">解析結果をコピー</button>
+    <button class="act" onclick="document.getElementById('adlg').close()">閉じる</button>
+  </div>
+</div></dialog>
+<dialog id="dlg"><div class="dlg">
+  <h3>保存した結果</h3>
+  <div id="histList"></div>
+  <button class="act" onclick="document.getElementById('dlg').close()">閉じる</button>
+</div></dialog>
+<script>
+const DATA=[
+ ["価値",[["価値の大小","内容に価値があるか。価格は見合っているか",3,"価格に見合う中身が具体的に示されている","中身が曖昧で、価格の根拠が見えない"],["自分に合っているか","時間・性格・生活リズムに合うか",2,"今の生活リズムで無理なく続けられる","時間や性格に合わず、続けるのが苦しい"],["中身の開示度","買う前に中身が見えるか",2,"カリキュラムや成果物が買う前に見える","買うまで中身が分からない"],["対象の明確さ","誰向けで、誰向けではないか",1,"向いている人・向いていない人が書いてある","誰でも稼げると、対象を絞っていない"]]],
+ ["売る型・圧力",[["売る型","価値の説明が先か、型が先か",3,"価値の説明が先で、売り込みは後","型の説明ばかりで、価値が見えない"],["期限逼迫","今日中・残り何名の圧力",3,"持ち帰って検討する時間をくれる","今日中・残り何名で今決めさせようとする"],["煽りの有無","不安を煽って決めさせていないか",3,"事実と数字で冷静に説明している","不安や焦りを煽って決めさせようとする"],["話のすり替え","募集や相談のはずが勧誘になっていないか",2,"最初に聞いた話のとおりに進んでいる","募集や無料相談のはずが、いつの間にか勧誘になっている"],["勧誘の接触頻度","LINE・面談・電話の頻度",1,"必要な時だけ、適度な連絡","LINEや電話が頻繁で、断りにくい"]]],
+ ["価格・条件",[["価格の透明さ","総額が最初から見えるか",2,"総額と追加費用が最初から見える","後から追加費用が出てくる"],["返金・解約条件","事前に明示されているか",2,"条件が事前に明示され、無理がない","条件が不明、または厳しすぎる"],["アフターサポート","支援の中身と期間が具体的か",1,"支援の中身・期間・担当が具体的","サポートがあると言うだけで中身が曖昧"],["借入・分割払いの誘導","ローンや分割払いを勧められていないか",2,"支払い方法を自分で選べる","借入や分割払いを強く勧められる"]]],
+ ["確かめられるか",[["根拠の検証可能性","実績が第三者で確かめられるか",2,"実績や数字を第三者で確かめられる","自己申告のみで、確かめようがない"],["合法性","法律や規約に触れていないか",3,"法律・規約の範囲内で堂々とできる","グレーな手法や規約違反が含まれている"],["事業者情報・契約書面","名前・所在地・契約書面が出てくるか",2,"事業者情報と契約書面を先に見せてくれる","事業者の情報が曖昧で、書面が出てこない"]]],
+ ["事業の数字",[["再現性","自分がやっても同じ結果になるか",2,"手順が具体的で、自分でも再現できそう","その人の才能や運に依存している"],["収益性","収入見込みに根拠があるか",2,"収入見込みに根拠のある数字がある","夢の金額だけが示され、根拠がない"],["支出","初期費用以外の支出が明確か",1,"初期費用以外の支出まで明確","後から必要な支出が次々出てくる"],["ランニングコスト","毎月の費用が明確で無理がないか",1,"毎月の費用が明確で、無理のない額","毎月の費用が不明、または重い"]]]
+];
+let scores={};let memos={};let evaded={};let evadedPrev={};
+const form=document.getElementById('form');
+const catEls={}, btnEls={}, evEls={}, memoEls={};
+document.getElementById('date').value=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
+DATA.forEach(([cat,items])=>{
+  const div=document.createElement('section');div.className='cat';
+  const h=document.createElement('h2');
+  h.innerHTML='<span>'+cat+'</span>';
+  const cs=document.createElement('span');cs.className='catscore';cs.textContent='—';
+  h.appendChild(cs);
+  const bar=document.createElement('div');bar.className='bar';
+  const fill=document.createElement('i');fill.style.width='0%';bar.appendChild(fill);
+  catEls[cat]={cs,fill};
+  div.appendChild(h);div.appendChild(bar);
+  items.forEach(([name,point,w,hi,lo])=>{
+    const it=document.createElement('div');it.className='item';
+    it.innerHTML='<div class="name">'+name+'</div><div class="point">'+point+'</div><div class="crit"><span class="hi">5</span>'+hi+'<br><span class="lo">1</span>'+lo+'</div>';
+    const sc=document.createElement('div');sc.className='score';
+    btnEls[name]=[];
+    for(let v=1;v<=5;v++){
+      const b=document.createElement('button');b.textContent=v;
+      if(v<=2)b.className='low';
+      b.onclick=(e)=>{scores[name]=v;delete evadedPrev[name];if(evaded[name]&&v!==2){evaded[name]=false;evEls[name].style.background='#fff';evEls[name].style.color='#5d6678';evEls[name].style.borderColor='#ccd4e4';}paint(name);calc();
+        b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+        const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height);
+        const rip=document.createElement('span');rip.className='ripple';
+        rip.style.width=rip.style.height=d+'px';
+        rip.style.left=(e.clientX-r.left-d/2)+'px';rip.style.top=(e.clientY-r.top-d/2)+'px';
+        b.appendChild(rip);setTimeout(()=>rip.remove(),520);};
+      btnEls[name].push(b);sc.appendChild(b);
+    }
+    it.appendChild(sc);
+    const tools=document.createElement('div');
+    tools.style.cssText='display:flex;gap:6px;margin-top:6px';
+    const ev=document.createElement('button');ev.textContent='濁された';
+    ev.style.cssText='padding:4px 10px;border:1px solid #ccd4e4;background:#fff;color:#5d6678;border-radius:6px;font-size:11.5px;cursor:pointer';
+    ev.onclick=()=>{
+      evaded[name]=!evaded[name];
+      if(evaded[name]){
+        // 印で判定を甘くしない：入力済みの低い点は上書きせず、空欄・3点以上だけ2点に寄せる
+        if(!scores[name]||scores[name]>2){evadedPrev[name]=scores[name]||null;scores[name]=2;}
+        paint(name);
+      }else if(name in evadedPrev){
+        if(evadedPrev[name])scores[name]=evadedPrev[name];else delete scores[name];
+        delete evadedPrev[name];paint(name);
+      }
+      ev.style.background=evaded[name]?'#fdf0ef':'#fff';
+      ev.style.color=evaded[name]?'#b02a28':'#5d6678';
+      ev.style.borderColor=evaded[name]?'#d9534f':'#ccd4e4';
+      calc();
+    };
+    evEls[name]=ev;
+    const memoBtn=document.createElement('button');memoBtn.textContent='メモ';
+    memoBtn.style.cssText=ev.style.cssText;
+    const ta=document.createElement('textarea');
+    ta.placeholder='聞いた内容メモ';
+    ta.style.cssText='display:none;width:100%;margin-top:6px;border:1px solid #dde1ea;border-radius:8px;padding:7px;font-size:13px;min-height:34px;resize:vertical';
+    ta.oninput=()=>memos[name]=ta.value;
+    memoEls[name]=ta;
+    memoBtn.onclick=()=>{ta.style.display=ta.style.display==='none'?'block':'none';if(ta.style.display==='block')ta.focus();};
+    tools.appendChild(ev);tools.appendChild(memoBtn);
+    it.appendChild(tools);it.appendChild(ta);
+    div.appendChild(it);
+  });
+  form.appendChild(div);
+});
+function paint(name){btnEls[name].forEach((b,i)=>b.classList.toggle('sel',scores[name]===i+1));}
+function compute(){
+  const all=DATA.flatMap(([c,items])=>items.map(([n,p,w])=>({cat:c,name:n,w})));
+  const answered=all.filter(x=>scores[x.name]&&!(evaded[x.name]&&evadedPrev[x.name]===null));
+  const rate=answered.length/all.length;
+  const catScores={};
+  DATA.forEach(([cat,items])=>{
+    let num=0,den=0;
+    items.forEach(([n,p,w])=>{if(scores[n]){num+=scores[n]*w;den+=w;}});
+    catScores[cat]=den?num/den:null;
+  });
+  let total=null;
+  if(answered.length){let num=0,den=0;answered.forEach(x=>{num+=scores[x.name]*x.w;den+=x.w;});total=num/den;}
+  const red=[];
+  if(scores['合法性']&&!(evaded['合法性']&&evadedPrev['合法性']===null)&&scores['合法性']<=2)red.push('合法性が低い');
+  if(scores['価値の大小']===1)red.push('価値の大小が1');
+  if(scores['期限逼迫']&&scores['期限逼迫']<=2&&scores['煽りの有無']&&scores['煽りの有無']<=2)red.push('期限逼迫と煽りが両方強い');
+  const REQUIRED=['価格の透明さ','返金・解約条件','事業者情報・契約書面','合法性'];
+  const missingReq=REQUIRED.filter(n=>!scores[n]||(evaded[n]&&evadedPrev[n]===null));
+  const capItems=['価格の透明さ','返金・解約条件','借入・分割払いの誘導','根拠の検証可能性','合法性','事業者情報・契約書面','支出','ランニングコスト']
+    .filter(n=>scores[n]&&scores[n]<=2);
+  if(scores['期限逼迫']===1)capItems.push('期限逼迫');
+  Object.entries(scores).forEach(([n,v])=>{if(v===1&&!capItems.includes(n))capItems.push(n);});
+  let judge;
+  if(!answered.length)judge='スコアを入力してください';
+  else if(red.length)judge='見送り推奨（赤信号：'+red.join('、')+'）';
+  else if(missingReq.length&&total>=3)judge='判定保留（必須項目が未確認：'+missingReq.join('、')+'）';
+  else if(rate<0.6)judge='判定保留（回答率6割未満）';
+  else if(capItems.length&&total>=3)judge='要確認（'+capItems.join('、')+'が低い。書面で確認を）';
+  else if(total>=4)judge='健全。価値と条件が説明されている';
+  else if(total>=3)judge='要確認。低いカテゴリを掘り下げる';
+  else if(total>=2)judge='危険信号。型と圧力に乗せられていないか点検';
+  else judge='見送り推奨。価値より型が先に来ている';
+  return {all,answered,rate,catScores,total,red,judge,missingReq,capItems};
+}
+function calc(){
+  const r=compute();
+  DATA.forEach(([cat])=>{
+    const v=r.catScores[cat];
+    catEls[cat].cs.textContent=v?v.toFixed(2):'—';
+    catEls[cat].fill.style.width=(v?v/5*100:0)+'%';
+    catEls[cat].fill.className=(v&&v<3)?'low':'';
+  });
+  const judgeHtml=r.red.length?'<span class="warn">'+r.judge+'</span>':r.judge;
+  document.getElementById('result').innerHTML='<div class="total">'+(r.total?r.total.toFixed(2):'—')+' <small>/ 5.00</small></div><div class="judge">'+judgeHtml+'</div>';
+  document.getElementById('prog').style.width=(r.rate*100)+'%';
+  document.getElementById('stickyBar').textContent='総合 '+(r.total?r.total.toFixed(2):'—')+'　'+r.judge+'　（回答 '+r.answered.length+'/'+r.all.length+'）';
+  document.getElementById('note').textContent='回答 '+r.answered.length+'/'+r.all.length+(r.answered.length<r.all.length?'（未回答'+(r.all.length-r.answered.length)+'項目）':'')+'　※判断の補助ツールです。合法性など致命的な項目が低い場合は、総合スコアに関係なく見送りを推奨します。';
+}
+function snapshot(){
+  const r=compute();
+  return {title:document.getElementById('title').value||'（無題）',date:document.getElementById('date').value,
+    scores:{...scores},memos:{...memos},evaded:{...evaded},evadedPrev:{...evadedPrev},total:r.total?+r.total.toFixed(2):null,judge:r.judge,
+    catScores:Object.fromEntries(Object.entries(r.catScores).map(([k,v])=>[k,v?+v.toFixed(2):null]))};
+}
+function download(name,content,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name;a.click();URL.revokeObjectURL(a.href);
+}
+function exportCSV(){
+  const s=snapshot();
+  const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  let csv='タイトル,'+esc(s.title)+'\n日付,'+s.date+'\n総合スコア,'+(s.total??'')+'\n判定,'+esc(s.judge)+'\n\nカテゴリ,項目,スコア,濁された,メモ\n';
+  DATA.forEach(([cat,items])=>items.forEach(([n])=>{csv+=esc(cat)+','+esc(n)+','+(s.scores[n]??'')+','+(s.evaded[n]?'○':'')+','+esc(s.memos[n]||'')+'\n';}));
+  csv+='\nカテゴリ別スコア\n';
+  Object.entries(s.catScores).forEach(([k,v])=>{csv+=k+','+(v??'')+'\n';});
+  download('価値判断メトリクス_'+s.date+'.csv','\ufeff'+csv,'text/csv');
+}
+function exportText(){
+  const s=snapshot();
+  let t='【価値判断メトリクス分析】\nタイトル：'+s.title+'\n日付：'+s.date+'\n総合スコア：'+(s.total??'—')+' / 5.00\n判定：'+s.judge+'\n\n';
+  DATA.forEach(([cat,items])=>{
+    t+='■ '+cat+'（'+(s.catScores[cat]??'—')+'）\n';
+    items.forEach(([n])=>{t+='　'+n+'：'+(s.scores[n]??'未入力')+'\n';});
+  });
+  download('価値判断メトリクス_'+s.date+'.txt',t+'\n\n'+analyze(),'text/plain');
+}
+const KEY='value-metrics-history';
+function loadHist(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}}
+function saveResult(){
+  const h=loadHist();h.unshift(snapshot());
+  localStorage.setItem(KEY,JSON.stringify(h));
+  toast('保存しました（'+h.length+'件）');
+}
+function openHistory(){
+  const h=loadHist();
+  const list=document.getElementById('histList');
+  list.innerHTML=h.length?'':'<div class="empty">まだ保存された結果はありません</div>';
+  h.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='hist';
+    d.innerHTML='<div class="t"><b></b><span>'+s.date+'　'+s.judge+'</span></div><div class="s">'+(s.total??'—')+'</div>';
+    d.querySelector('b').textContent=s.title;
+    const load=document.createElement('button');load.textContent='開く';
+    load.onclick=()=>{
+      document.getElementById('title').value=s.title==='（無題）'?'':s.title;
+      document.getElementById('date').value=s.date;
+      scores={...s.scores};memos={...(s.memos||{})};evaded={...(s.evaded||{})};evadedPrev={...(s.evadedPrev||{})};
+      if(!s.evadedPrev)Object.keys(evaded).forEach(n=>{if(evaded[n]&&scores[n]===2)evadedPrev[n]=null;});
+      Object.keys(btnEls).forEach(paint);
+      Object.entries(memoEls).forEach(([n,ta])=>{ta.value=memos[n]||'';ta.style.display=memos[n]?'block':'none';});
+      Object.entries(evEls).forEach(([n,b])=>{const on=!!evaded[n];b.style.background=on?'#fdf0ef':'#fff';b.style.color=on?'#b02a28':'#5d6678';b.style.borderColor=on?'#d9534f':'#ccd4e4';});
+      calc();
+      document.getElementById('dlg').close();
+    };
+    const del=document.createElement('button');del.textContent='削除';
+    del.onclick=()=>{const hh=loadHist();hh.splice(i,1);localStorage.setItem(KEY,JSON.stringify(hh));openHistory();};
+    d.appendChild(load);d.appendChild(del);
+    list.appendChild(d);
+  });
+  document.getElementById('dlg').showModal();
+}
+function resetAll(){
+  scores={};memos={};evaded={};evadedPrev={};
+  Object.values(memoEls).forEach(ta=>{ta.value='';ta.style.display='none';});
+  Object.values(evEls).forEach(b=>{b.style.background='#fff';b.style.color='#5d6678';b.style.borderColor='#ccd4e4';});
+  Object.keys(btnEls).forEach(paint);
+  document.getElementById('title').value='';
+  document.getElementById('date').value=new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
+  calc();
+}
+
+const PRESETS={
+ "入力例A：高額コンサル面談（架空）":{"価値の大小":2,"自分に合っているか":2,"中身の開示度":2,"対象の明確さ":2,"売る型":1,"期限逼迫":1,"煽りの有無":2,"勧誘の接触頻度":2,"価格の透明さ":2,"返金・解約条件":1,"アフターサポート":3,"根拠の検証可能性":2,"合法性":3,"再現性":2,"収益性":2,"支出":2,"ランニングコスト":2,"借入・分割払いの誘導":2,"事業者情報・契約書面":2,"話のすり替え":2},
+ "入力例B：note講座（架空）":{"価値の大小":4,"自分に合っているか":4,"中身の開示度":3,"対象の明確さ":4,"売る型":4,"期限逼迫":3,"煽りの有無":4,"勧誘の接触頻度":3,"価格の透明さ":3,"返金・解約条件":3,"アフターサポート":3,"根拠の検証可能性":3,"合法性":5,"再現性":4,"収益性":3,"支出":4,"ランニングコスト":5,"借入・分割払いの誘導":4,"事業者情報・契約書面":4,"話のすり替え":4},
+ "入力例C：収益公開型YouTube発信（架空）":{"価値の大小":4,"自分に合っているか":3,"中身の開示度":5,"対象の明確さ":4,"売る型":5,"期限逼迫":5,"煽りの有無":5,"勧誘の接触頻度":5,"価格の透明さ":4,"返金・解約条件":4,"アフターサポート":3,"根拠の検証可能性":5,"合法性":5,"再現性":3,"収益性":3,"支出":3,"ランニングコスト":3,"借入・分割払いの誘導":5,"事業者情報・契約書面":4,"話のすり替え":5}
+};
+function loadPreset(name){
+  const p=PRESETS[name];if(!p)return;
+  document.getElementById('title').value=name;
+  scores={...p};memos={};evaded={};evadedPrev={};
+  Object.keys(btnEls).forEach(paint);
+  Object.values(memoEls).forEach(ta=>{ta.value='';ta.style.display='none';});
+  Object.values(evEls).forEach(b=>{b.style.background='#fff';b.style.color='#5d6678';b.style.borderColor='#ccd4e4';});
+  calc();
+}
+
+const CAT_COMMENT={
+ "価値":["中身と価格の釣り合いが説明されている","価値の説明が弱い。価格に見合う中身が見えているか掘り下げる"],
+ "売る型・圧力":["売り方が穏やかで、検討の余地がある","型と圧力が強い。決断を急がされていないか注意"],
+ "価格・条件":["価格と条件が明確","価格や解約条件に不明点が残っている"],
+ "確かめられるか":["根拠を確かめられる","自己申告に頼っていて、裏付けが弱い"],
+ "事業の数字":["数字の見通しが立っている","収益や費用の見通しが甘い可能性がある"]
+};
+const ASK={
+ "価値の大小":"価格に見合う中身を、具体的に示してもらえますか",
+ "自分に合っているか":"週に使える時間が限られている場合、どう進めますか",
+ "中身の開示度":"カリキュラムや成果物の実例を見せてもらえますか",
+ "対象の明確さ":"向いていないのは、どんな人ですか",
+ "売る型":"価値の説明を先に聞かせてもらえますか",
+ "期限逼迫":"持ち帰って検討する時間をもらえますか",
+ "煽りの有無":"不安ではなく、事実と数字で説明してもらえますか",
+ "話のすり替え":"最初に聞いた話と違う気がします。今日の目的を確認させてください",
+ "勧誘の接触頻度":"連絡の頻度を下げてもらえますか",
+ "価格の透明さ":"総額と、後からかかる費用をすべて教えてください",
+ "返金・解約条件":"返金と解約の条件を、書面で見せてもらえますか",
+ "アフターサポート":"サポートの中身・期間・担当を具体的に教えてください",
+ "根拠の検証可能性":"実績を第三者で確かめる方法はありますか",
+ "合法性":"契約書面と利用規約を先にもらえますか",
+ "再現性":"自分がやった場合の手順を、具体的に示してもらえますか",
+ "収益性":"収入見込みの根拠となる数字を見せてもらえますか",
+ "支出":"初期費用以外に必要な支出をすべて教えてください",
+ "ランニングコスト":"毎月かかる費用の総額を教えてください",
+ "借入・分割払いの誘導":"一括で払う場合の総額と、分割の場合の総額を書面で見せてもらえますか",
+ "事業者情報・契約書面":"事業者の名前・所在地と、契約書面を先に見せてもらえますか"
+};
+function analyze(){
+  const r=compute();
+  const s=snapshot();
+  const items=Object.entries(scores).map(([n,v])=>({n,v}));
+  const strong=items.filter(x=>x.v>=4).sort((a,b)=>b.v-a.v);
+  const weak=items.filter(x=>x.v<=2).sort((a,b)=>a.v-b.v);
+  let t='';
+  t+='【解析結果】'+s.title+'（'+s.date+'）\n';
+  t+='総合スコア：'+(s.total??'—')+' / 5.00　判定：'+r.judge+'\n\n';
+  t+='■ カテゴリ別の読み\n';
+  DATA.forEach(([cat])=>{
+    const v=r.catScores[cat];
+    const catItems=DATA.find(([c])=>c===cat)[1].map(([n])=>n);
+    const catMissing=catItems.some(n=>r.missingReq.includes(n));
+    const catLow=catItems.filter(n=>r.capItems.includes(n));
+    t+='・'+cat+' '+(v?v.toFixed(2):'—')+'：'+(catMissing?'必須項目が未確認です':catLow.length?catLow.join('、')+'が低いため、平均が高くても注意が必要です':(v?(v>=3.5?CAT_COMMENT[cat][0]:CAT_COMMENT[cat][1]):'未入力'))+'\n';
+  });
+  t+='\n■ 強み（4以上）\n'+(strong.length?strong.map(x=>'・'+x.n+' '+x.v).join('\n'):'・なし')+'\n';
+  t+='\n■ 弱み・注意点（2以下）\n'+(weak.length?weak.map(x=>'・'+x.n+' '+x.v).join('\n'):'・なし')+'\n';
+  const evList=Object.keys(evaded).filter(n=>evaded[n]);
+  if(evList.length)t+='\n■ 濁された項目\n'+evList.map(n=>'・'+n).join('\n')+'\n';
+  const memoList=Object.entries(memos).filter(([n,v])=>v.trim());
+  if(memoList.length)t+='\n■ メモ\n'+memoList.map(([n,v])=>'・'+n+'：'+v).join('\n')+'\n';
+  if(r.red.length)t+='\n■ 赤信号\n・'+r.red.join('\n・')+'\n　総合スコアに関係なく、見送りを推奨します。\n';
+  t+='\n■ 次に確認すべき質問\n';
+  const unanswered=r.all.filter(x=>!scores[x.name]).map(x=>({n:x.name}));
+  const asks=[...r.missingReq.map(n=>({n})),...weak.filter(x=>!r.missingReq.includes(x.n)),...unanswered.filter(x=>!r.missingReq.includes(x.n))].slice(0,5);
+  t+=asks.length?asks.map(x=>'・「'+ASK[x.n]+'」').join('\n'):(r.judge.startsWith('要確認')||r.judge.startsWith('判定保留')?'・未回答の項目を面談で確認してください。':'・大きな不明点はありません。条件の書面確認だけ済ませてください。');
+  t+='\n\n■ 総評\n';
+  if(r.red.length)t+='型と圧力、または致命的な項目に問題があります。価値の中身を確かめる前に決断を迫られている形です。持ち帰って、上の質問への回答を得てから判断してください。';
+  else if(r.missingReq.length&&r.total>=3)t+='必須項目（'+r.missingReq.join('、')+'）が未確認です。上の質問で確認してから判断してください。';
+  else if(r.rate<0.6)t+='まだ情報が足りません。回答率6割未満では判定を保留します。未入力の項目を面談で聞き出してください。';
+  else if(r.capItems.length&&r.total>=3)t+='総合点は高くても、'+r.capItems.join('、')+'が低い状態です。書面で確認できるまでは「健全」とは言えません。';
+  else if(r.total>=4)t+='価値と条件が説明され、確かめられる形になっています。残る確認は書面の条件だけです。';
+  else if(r.total>=3)t+='悪くはありませんが、弱いカテゴリに不明点が残っています。上の質問で掘り下げてから判断してください。';
+  else if(r.total>=2)t+='危険信号です。型と圧力に乗せられていないか、一度立ち止まって点検してください。';
+  else t+='価値より型が先に来ています。見送りが妥当です。';
+  return t;
+}
+function openAnalysis(){
+  const r=compute();const s=snapshot();
+  const items=Object.entries(scores).map(([n,v])=>({n,v}));
+  const strong=items.filter(x=>x.v>=4).sort((a,b)=>b.v-a.v);
+  const weak=items.filter(x=>x.v<=2).sort((a,b)=>a.v-b.v);
+  const badge=v=>'<span style="display:inline-block;min-width:22px;text-align:center;padding:1px 6px;border-radius:6px;color:#fff;font-weight:700;font-size:12px;background:'+(v>=4?'#2f6fed':v===3?'#8a93a6':'#d9534f')+'">'+v+'</span>';
+  let h='';
+  h+='<div style="display:flex;gap:14px;align-items:center;background:linear-gradient(120deg,#16295e,#2f6fed);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px">';
+  h+='<div style="font-size:34px;font-weight:800;line-height:1">'+(s.total??'—')+'<small style="font-size:12px;opacity:.8"> / 5.00</small></div>';
+  h+='<div><div style="font-weight:700">'+s.title.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div><div style="font-size:13px;opacity:.92">'+r.judge+'</div></div></div>';
+  h+='<h4 style="margin:14px 0 8px">カテゴリ別の読み</h4>';
+  DATA.forEach(([cat])=>{
+    const v=r.catScores[cat];
+    h+='<div style="display:flex;justify-content:space-between;font-size:13px"><b>'+cat+'</b><span>'+(v?v.toFixed(2):'—')+'</span></div>';
+    h+='<div class="bar"><i class="'+(v&&v<3?'low':'')+'" style="width:'+(v?v/5*100:0)+'%"></i></div>';
+    const catItems=DATA.find(([c])=>c===cat)[1].map(([n])=>n);
+    const catMissing=catItems.some(n=>r.missingReq.includes(n));
+    const catLow=catItems.filter(n=>r.capItems.includes(n));
+    h+='<div style="font-size:13.5px;color:#454e60;margin-bottom:8px">'+(catMissing?'必須項目が未確認です':catLow.length?catLow.join('、')+'が低いため、平均が高くても注意が必要です':(v?(v>=3.5?CAT_COMMENT[cat][0]:CAT_COMMENT[cat][1]):'未入力'))+'</div>';
+  });
+  h+='<h4 style="margin:14px 0 8px">強み（4以上）</h4>';
+  h+=strong.length?strong.map(x=>'<div style="margin:4px 0">'+badge(x.v)+' '+x.n+'</div>').join(''):'<div style="color:#5d6678">なし</div>';
+  h+='<h4 style="margin:14px 0 8px">弱み・注意点（2以下）</h4>';
+  h+=weak.length?weak.map(x=>'<div style="margin:4px 0">'+badge(x.v)+' '+x.n+'</div>').join(''):'<div style="color:#5d6678">なし</div>';
+  if(r.red.length){
+    h+='<div style="background:#fdf0ef;border:1px solid #f0c6c4;border-radius:10px;padding:12px 14px;margin-top:14px"><b style="color:#b02a28">赤信号</b><br>'+r.red.join('<br>')+'<br><span style="font-size:13px">総合スコアに関係なく、見送りを推奨します。</span></div>';
+  }
+  h+='<h4 style="margin:14px 0 8px">次に確認すべき質問</h4>';
+  const unanswered=r.all.filter(x=>!scores[x.name]).map(x=>({n:x.name}));
+  const asks=[...r.missingReq.map(n=>({n})),...weak.filter(x=>!r.missingReq.includes(x.n)),...unanswered.filter(x=>!r.missingReq.includes(x.n))].slice(0,5);
+  h+=asks.length?asks.map(x=>'<div style="background:#f4f6fb;border-left:3px solid #2f6fed;border-radius:6px;padding:8px 12px;margin:6px 0">「'+ASK[x.n]+'」</div>').join('')
+    :'<div style="color:#5d6678">'+((r.judge.startsWith('要確認')||r.judge.startsWith('判定保留'))?'未回答の項目を面談で確認してください。':'大きな不明点はありません。条件の書面確認だけ済ませてください。')+'</div>';
+  const evList=Object.keys(evaded).filter(n=>evaded[n]);
+  if(evList.length)h+='<h4 style="margin:14px 0 8px">濁された項目</h4>'+evList.map(n=>'<div style="margin:4px 0">'+badge(2)+' '+n+'</div>').join('');
+  const memoList=Object.entries(memos).filter(([n,v])=>v.trim());
+  if(memoList.length)h+='<h4 style="margin:14px 0 8px">メモ</h4>'+memoList.map(([n,v])=>'<div style="margin:4px 0"><b>'+n+'</b>：'+v.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>').join('');
+  h+='<h4 style="margin:14px 0 8px">総評</h4>';
+  let verdict;
+  if(r.red.length)verdict='型と圧力、または致命的な項目に問題があります。価値の中身を確かめる前に決断を迫られている形です。持ち帰って、上の質問への回答を得てから判断してください。';
+  else if(r.missingReq.length&&r.total>=3)verdict='必須項目（'+r.missingReq.join('、')+'）が未確認です。ここが空欄のままでは判定できません。上の質問で確認してから判断してください。';
+  else if(r.rate<0.6)verdict='まだ情報が足りません。回答率6割未満では判定を保留します。未入力の項目を面談で聞き出してください。';
+  else if(r.capItems.length&&r.total>=3)verdict='総合点は高くても、'+r.capItems.join('、')+'が低い状態です。書面で確認できるまでは「健全」とは言えません。';
+  else if(r.total>=4)verdict='価値と条件が説明され、確かめられる形になっています。残る確認は書面の条件だけです。';
+  else if(r.total>=3)verdict='悪くはありませんが、弱いカテゴリに不明点が残っています。上の質問で掘り下げてから判断してください。';
+  else if(r.total>=2)verdict='危険信号です。型と圧力に乗せられていないか、一度立ち止まって点検してください。';
+  else verdict='価値より型が先に来ています。見送りが妥当です。';
+  h+='<div style="font-size:14px;line-height:1.8">'+verdict+'</div>';
+  document.getElementById('analysis').innerHTML=h;
+  const dlg=document.getElementById('adlg');dlg.showModal();dlg.scrollTop=0;
+  const h3=dlg.querySelector('h3');h3.setAttribute('tabindex','-1');h3.focus({preventScroll:true});
+}
+function copyAnalysis(){
+  navigator.clipboard.writeText(analyze()).then(()=>toast('コピーしました'));
+}
+function toast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';
+    t.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#16295e;color:#fff;padding:10px 20px;border-radius:10px;font-size:14px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none';
+    document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._h);t._h=setTimeout(()=>t.style.opacity='0',1800);
+}
+calc();
+</script>
+</body>
+</html>
